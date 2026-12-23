@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Captura larga</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Captura larga">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="icon" href="icono.png">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#1f56ff;color:#fff;font:17px/1.5 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;display:grid;place-items:center;padding:24px 20px}
+form{width:min(100%,360px)}
+img{display:block;width:84px;height:84px;border-radius:20px;margin-bottom:22px}
+h1{font-size:36px;line-height:1.05;margin:0 0 10px;font-weight:800}
+p{margin:0 0 20px}
+input[type=password],button{width:100%;min-height:54px;border:0;border-radius:27px;font:inherit;font-size:18px;padding:0 24px}
+input[type=password]{background:#fff;color:#0d1433;margin-bottom:12px}
+button{background:#0d1433;color:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}
+label.r{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:12px;cursor:pointer}
+label.r input{width:24px;height:24px;margin:0;accent-color:#0d1433}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#e{min-height:26px;margin:14px 0 0;font-weight:600}
+</style>
+</head>
+<body>
+<form id="f">
+<img src="icono.png" alt="">
+<h1>Captura larga</h1>
+<p><label for="k">Escribí el código para entrar.</label></p>
+<input type="password" id="k" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label class="r"><input type="checkbox" id="m">Recordarlo en este teléfono</label>
+<button id="b">Entrar</button>
+<p id="e" role="alert"></p>
+</form>
+<script type="application/json" id="dato">DATO</script>
+<script>
+{
+const $=i=>document.getElementById(i),d=JSON.parse($('dato').textContent),u=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),K='captura-codigo';
+const mem={get(){try{return localStorage.getItem(K)}catch{return null}},set(v){try{v===null?localStorage.removeItem(K):localStorage.setItem(K,v)}catch{}}};
+async function open_(code){
+ const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:u(d.s),iterations:d.n},b,{name:'AES-GCM',length:256},false,['decrypt']);
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u(d.v)},k,u(d.c)));
+}
+async function go(code,keep){
+ $('b').disabled=true;$('b').textContent='Abriendo…';$('e').textContent='';
+ let h;
+ try{h=await open_(code)}catch{
+  mem.set(null);$('b').disabled=false;$('b').textContent='Entrar';$('e').textContent='Ese código no es. Probá de nuevo.';$('k').select();return;
+ }
+ if(keep)mem.set(code);
+ document.open();document.write(h);document.close();
+}
+$('f').onsubmit=e=>{e.preventDefault();go($('k').value.trim().toLowerCase(),$('m').checked)};
+const old=mem.get();if(old)go(old,true);
+}
+</script>
+</body>
+</html>
